@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wi-Fi Security Auditor</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>📶 Wi-Fi Security Auditor <small>v1</small></h1>
+  <p class="warning"><strong>Defensive use only.</strong> Only audit a Wi-Fi network
+  you own or have written permission to test. You type in the network details
+  — this tool never captures packets, never cracks anything and never attacks
+  any network. Your password is checked locally only and is never stored.</p>
+
+  {% if message %}<p class="message">{{ message }}</p>{% endif %}
+
+  <form action="{{ url_for('do_audit') }}" method="post" class="card">
+    <div class="row">
+      <label><input type="radio" name="mode" value="demo" checked> Demo network (bundled sample — no real audit)</label>
+      <label><input type="radio" name="mode" value="live"> Audit my own Wi-Fi</label>
+    </div>
+    <label>Wi-Fi name (SSID)</label>
+    <input type="text" name="ssid" placeholder="Shop-WiFi">
+    <div class="row">
+      <span><label>Encryption</label><br>
+        <select name="encryption">
+          <option>WPA3</option><option selected>WPA2</option><option>WPA</option><option>WEP</option><option>OPEN</option>
+        </select></span>
+      <span><label>Wi-Fi password (checked locally, never stored)</label><br>
+        <input type="password" name="password" placeholder="Your Wi-Fi password"></span>
+      <span><label>WPS</label><br>
+        <select name="wps"><option value="off" selected>OFF</option><option value="on">ON</option></select></span>
+    </div>
+    <div class="row">
+      <span><label>Channel</label><br><input type="text" name="channel" placeholder="6"></span>
+      <span><label>Band</label><br>
+        <select name="band"><option selected>2.4GHz</option><option>5GHz</option></select></span>
+    </div>
+    <label>MAC addresses of connected devices, comma-separated</label>
+    <input type="text" name="clients" placeholder="50:C7:BF:12:34:56, F4:0B:93:77:88:99">
+    <label>MAC addresses you recognise (your own devices), comma-separated</label>
+    <input type="text" name="known_clients" placeholder="50:C7:BF:12:34:56">
+    <label>Other Wi-Fi names seen nearby, comma-separated (to spot a fake copy of your network)</label>
+    <input type="text" name="nearby_ssids" placeholder="Shop-WiFi, FreeWifi, Neighbour">
+    <button type="submit">Audit my Wi-Fi</button>
+  </form>
+
+  {% if result %}
+  <section class="card">
+    <h2>Score: {{ result.score }}/100 <span class="sub">— {{ result.ssid }}</span></h2>
+    <table>
+      <tr><th>Check</th><th>Status</th><th>What it means</th><th>Fix</th></tr>
+      {% for c in result.checks %}
+      <tr>
+        <td><strong>{{ c.title }}</strong><br><small>{{ c.title_fr }} · {{ c.severity }} · {{ c.weight }} pts</small></td>
+        <td>{% if c.passed %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}</td>
+        <td>{{ c.evidence }}<br><small>{{ c.evidence_fr }}</small></td>
+        <td>{{ c.fix }}<br><small>{{ c.fix_fr }}</small></td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p><a href="{{ url_for('report', audit_id=result.id) }}">View report</a> ·
+       <a href="{{ url_for('report', audit_id=result.id, format='md') }}">Download Markdown report</a></p>
+  </section>
+  {% endif %}
+
+  {% if audits %}
+  <section class="card">
+    <h2>Recent audits</h2>
+    <ul>
+      {% for a in audits %}
+      <li><a href="{{ url_for('report', audit_id=a.id) }}">#{{ a.id }} — {{ a.ssid }} — {{ a.score }}/100</a> <small>{{ a.created_at }}</small></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <footer class="signature"><img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed"><p>BY: KADIM Mohamed</p></footer>
+</main>
+</body>
+</html>
